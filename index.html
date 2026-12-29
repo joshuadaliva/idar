@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFC93C">
+  <title>Buhay ID</title>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <section id="start">
+    <h1>Point your camera at the ID</h1>
+    <p>Hold your phone about one hand away. Turn your sound on.</p>
+    <div class="pic"><img src="/id-design.png" alt="The KISLAP Tech Fest ID"></div>
+    <p class="err" id="err" role="alert" hidden></p>
+    <button id="go">Tap to start</button>
+  </section>
+
+  <div id="hint"><div id="frame"><i></i><i></i><i></i><i></i></div><div id="tip" role="status"><span>Point at the ID</span></div></div>
+  <div id="bubble" aria-live="polite"></div>
+  <div id="card"><div><strong></strong><span></span></div></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

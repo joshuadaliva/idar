@@ -1,0 +1,41 @@
+:root { --ink: #14172e; --sun: #ffc93c; --blue: #2a3fe5; --mint: #7fe3c4; }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: var(--ink); font-family: 'Rubik', system-ui, sans-serif; color: var(--ink); }
+button, a { font: inherit; color: inherit; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+#stage { position: fixed; inset: 0; overflow: hidden; touch-action: manipulation; }
+#stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#stage canvas { position: absolute; inset: 0; }
+
+#start { position: fixed; inset: 0; z-index: 5; background: var(--sun); display: flex; flex-direction: column; padding: max(28px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); transition: opacity .3s, visibility .3s; }
+#start.off { opacity: 0; visibility: hidden; }
+#start h1 { font-weight: 900; font-size: 40px; line-height: 1.02; letter-spacing: -1px; text-wrap: balance; }
+#start p { font-weight: 500; font-size: 17px; line-height: 1.35; margin-top: 10px; max-width: 32ch; }
+#start .pic { flex: 1; min-height: 0; display: grid; place-items: center; padding: 18px 0; }
+#start img { max-height: 100%; max-width: 78%; min-height: 0; border-radius: 16px; transform: rotate(-4deg); box-shadow: 0 18px 34px rgb(120 80 0 / .35); }
+#go { border: 0; border-radius: 32px; height: 64px; width: 100%; background: var(--ink); color: #fff; font-weight: 700; font-size: 20px; cursor: pointer; }
+#go:active { transform: scale(.98); }
+#go:disabled { opacity: .75; }
+#start .err { background: #fff; border-radius: 16px; padding: 14px 16px; margin: 0 0 12px; font-size: 16px; }
+[hidden] { display: none !important; }
+
+#hint { position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .25s; }
+#hint.on { opacity: 1; }
+#frame { position: absolute; left: 50%; top: 46%; width: min(66vw, 38vh); aspect-ratio: 720 / 1080; transform: translate(-50%, -50%); }
+#frame i { position: absolute; width: 40px; height: 40px; border: 5px solid #fff; filter: drop-shadow(0 1px 3px rgb(0 0 0 / .4)); }
+#frame i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 16px; }
+#frame i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 16px; }
+#frame i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 16px; }
+#frame i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 16px; }
+#tip { position: absolute; left: 24px; right: 24px; bottom: max(36px, env(safe-area-inset-bottom)); text-align: center; }
+#tip span { display: inline-block; background: var(--ink); color: #fff; font-weight: 700; font-size: 17px; line-height: 1.3; padding: 12px 20px; border-radius: 26px; }
+
+#bubble { position: fixed; left: 0; top: 0; z-index: 3; width: max-content; max-width: 290px; background: #fff; border-radius: 22px; padding: 12px 18px; font-weight: 700; font-size: 18px; line-height: 1.2; text-align: center; text-wrap: balance; box-shadow: 0 8px 22px rgb(0 0 0 / .3); pointer-events: none; visibility: hidden; }
+#bubble::after { content: ''; position: absolute; left: 50%; bottom: -12px; margin-left: -12px; border: 12px solid transparent; border-bottom: 0; border-top-color: #fff; }
+
+#card { position: fixed; z-index: 3; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); background: #fff; border-radius: 24px; padding: 14px 14px 14px 20px; display: flex; align-items: center; gap: 10px; transform: translateY(150%); transition: transform .45s cubic-bezier(.2, 1.2, .4, 1); }
+#card.on { transform: none; }
+#card div { flex: 1; min-width: 0; }
+#card strong { display: block; font-weight: 900; font-size: 24px; letter-spacing: -.5px; line-height: 1.1; }
+#card span { font-weight: 500; font-size: 16px; }
+#card a { background: var(--sun); border-radius: 22px; height: 44px; padding: 0 18px; display: grid; place-items: center; font-weight: 700; font-size: 16px; text-decoration: none; }

@@ -39,3 +39,18 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-
 #card strong { display: block; font-weight: 900; font-size: 24px; letter-spacing: -.5px; line-height: 1.1; }
 #card span { font-weight: 500; font-size: 16px; }
 #card a { background: var(--sun); border-radius: 22px; height: 44px; padding: 0 18px; display: grid; place-items: center; font-weight: 700; font-size: 16px; text-decoration: none; }
+
+.logo { font-weight: 900; font-size: 26px; letter-spacing: -.5px; line-height: 1; display: inline-flex; }
+.logo b:first-child { color: var(--ink); }
+.logo b:last-child { color: var(--blue); }
+#start .logo { margin-bottom: 18px; }
+#start.wait > :not(.logo) { visibility: hidden; }
+#start .second { height: 48px; margin-top: 6px; display: grid; place-items: center; font-weight: 700; font-size: 17px; text-decoration: none; flex: none; }
+#go { flex: none; }
+
+#hint .nope { display: none; }
+#hint.nomatch .aim { display: none; }
+#hint.nomatch .nope { display: flex; gap: 14px; align-items: center; text-align: left; background: #fff; border-radius: 22px; padding: 12px; }
+.nope img { width: 62px; max-height: 96px; object-fit: contain; border-radius: 8px; flex: none; }
+.nope p { font-weight: 500; font-size: 15px; line-height: 1.35; }
+.nope strong { display: block; font-weight: 900; font-size: 18px; }

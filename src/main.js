@@ -5,30 +5,72 @@ import './style.css'
 import * as THREE from 'three'
 import { AR } from './ar.js'
 import { Badge } from './badge.js'
-import { ID } from './config.js'
+import { ID as SAMPLE } from './config.js'
+import { fixLink } from './make.js'
+import { openId } from './store.js'
 import { pop, speak, unlockAudio } from './voice.js'
 
 const $ = (s) => document.querySelector(s)
-const ar = new AR($('#stage'))
-const badge = new Badge(ID)
-const ready = badge.load()
-ar.anchor.add(badge.group)
-
-$('#card strong').textContent = ID.name
-$('#card span').textContent = ID.role
-for (const l of ID.links) {
-  const a = document.createElement('a')
-  Object.assign(a, { href: l.url, textContent: l.label, target: '_blank', rel: 'noopener' })
-  $('#card').append(a)
-}
-
-const mascot = ID.parts.findIndex((p) => p.move === 'talk')
+const slug = new URLSearchParams(location.search).get('id')
+let ID, ar, badge, ready, talker
 let talk = null, turn = { hello: 0, tap: 0 }, greeted = false, foundAt = 0, lookingSince = 0, popped = 0
 
+open()
+async function open() {
+  try {
+    ID = slug ? await openId(slug) : SAMPLE
+  } catch (e) {
+    console.error(e)
+    return closed('This ID could not be opened', 'Check your internet connection, then reload the page.')
+  }
+  if (!ID) {
+    return slug === 'draft'
+      ? closed('There is no test ID on this phone', 'Make one first, then tap "Test on this phone".')
+      : closed('This ID is not available', 'The link may be wrong, or the owner removed the ID.')
+  }
+  document.querySelectorAll('.design').forEach((i) => (i.src = ID.url(ID.design)))
+  $('#start').classList.remove('wait')
+  $('#go').disabled = false
+  if (!slug) $('#make').hidden = false
+  if (ID.draft) {
+    $('#back').hidden = false
+    $('#note').hidden = false
+  }
+  $('#card strong').textContent = ID.name
+  $('#card span').textContent = ID.role
+  for (const l of ID.links) {
+    const url = fixLink(l.url)
+    if (!url) continue
+    const a = document.createElement('a')
+    Object.assign(a, { href: url, textContent: l.label, target: '_blank', rel: 'noopener noreferrer' })
+    $('#card').append(a)
+  }
+  ar = new AR($('#stage'))
+  badge = new Badge(ID)
+  ready = badge.load()
+  ready.catch(() => {}) // shown after the tap
+  talker = ID.parts.findIndex((p) => p.move === 'talk')
+  ar.anchor.add(badge.group)
+  ar.onFound = found
+  ar.onLost = lost
+  ar.onFrame = frame
+}
+
+function closed(title, text) {
+  $('#start').classList.remove('wait')
+  $('#start h1').textContent = title
+  $('#start p').textContent = text
+  $('#start .pic').textContent = ''
+  $('#go').hidden = true
+  $('#make').hidden = false
+}
+
 async function say(kind) {
-  const lines = ID[kind], l = lines[turn[kind]++ % lines.length]
+  const lines = ID[kind]
+  if (!lines?.length) return
+  const l = lines[turn[kind]++ % lines.length]
   talk = null
-  talk = await speak(l)
+  talk = await speak({ text: l.text, voice: l.voice && ID.url(l.voice) })
 }
 
 $('#go').onclick = async () => {
@@ -40,7 +82,7 @@ $('#go').onclick = async () => {
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('insecure')
     await ready
-    await ar.start('/target.mind')
+    await ar.start(ID.url(ID.targetFile))
     lookingSince = performance.now()
     $('#start').classList.add('off')
     $('#hint').classList.add('on')
@@ -57,25 +99,24 @@ $('#go').onclick = async () => {
   }
 }
 
-ar.onFound = () => {
+function found() {
   foundAt = performance.now()
   greeted = false
   popped = 0
   badge.open(foundAt)
-  $('#hint').classList.remove('on')
-  $('#card').classList.add('on')
+  $('#hint').classList.remove('on', 'nomatch')
+  $('#card').classList.toggle('on', !!(ID.name || ID.role || $('#card a')))
 }
 
-ar.onLost = () => {
+function lost() {
   badge.close()
   lookingSince = performance.now()
-  $('#tip span').textContent = 'Point at the ID'
   $('#hint').classList.add('on')
   $('#card').classList.remove('on')
 }
 
 const head = new THREE.Vector3()
-ar.onFrame = (now, dt) => {
+function frame(now, dt) {
   if (ar.goal) {
     // one small sound for each part that lifts
     while (popped < badge.parts.length && now - foundAt > 150 + popped * 130) pop(380 + popped++ * 70)
@@ -83,8 +124,8 @@ ar.onFrame = (now, dt) => {
       greeted = true
       say('hello')
     }
-  } else if (now - lookingSince > 8000) {
-    $('#tip span').textContent = 'Move closer, and avoid glare on the ID'
+  } else if (now - lookingSince > 7000) {
+    $('#hint').classList.add('nomatch')
   }
   if (talk?.over(now)) talk = null
   badge.update(now, dt, ar.light, talk ? talk.mouth(now) : 0, !!talk)
@@ -96,9 +137,14 @@ function placeBubble(now) {
   b.style.visibility = text ? 'visible' : 'hidden'
   if (!text) return
   b.textContent = text
-  const p = badge.parts[mascot]
-  p.root.updateWorldMatrix(true, false)
-  head.set(0, p.h * 0.47, 20).applyMatrix4(p.root.matrixWorld).project(ar.camera)
+  const p = badge.parts[talker]
+  if (p) {
+    p.root.updateWorldMatrix(true, false)
+    head.set(0, p.h * 0.47, 20).applyMatrix4(p.root.matrixWorld)
+  } else {
+    head.set(0, ID.target.height * 0.4, 20).applyMatrix4(badge.group.matrixWorld)
+  }
+  head.project(ar.camera)
   const w = innerWidth, half = b.offsetWidth / 2
   const x = THREE.MathUtils.clamp((head.x * 0.5 + 0.5) * w, half + 10, w - half - 10)
   const y = Math.max((0.5 - head.y * 0.5) * innerHeight - 14, b.offsetHeight + 12)
@@ -108,7 +154,7 @@ function placeBubble(now) {
 // tap a part and it reacts
 const ray = new THREE.Raycaster(), finger = new THREE.Vector2()
 $('#stage').addEventListener('pointerdown', (e) => {
-  if (!ar.goal) return
+  if (!ar?.goal) return
   finger.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2)
   ray.setFromCamera(finger, ar.camera)
   const seen = ray.intersectObjects(badge.parts.map((p) => p.root), true)
@@ -117,12 +163,12 @@ $('#stage').addEventListener('pointerdown', (e) => {
   if (!part) return
   const now = performance.now()
   badge.tap(part, now)
-  if (part.move === 'talk') {
+  if (part.move === 'talk' && ID.tap?.length) {
     greeted = true
     say('tap')
   } else {
     pop(620)
-    // sparks scatter together
+    // floating parts scatter together
     if (part.move === 'float') badge.parts.filter((p) => p.move === 'float').forEach((p) => badge.tap(p, now))
   }
 })

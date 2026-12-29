@@ -28,8 +28,8 @@ export class Badge {
   }
 
   async load() {
-    const { target, parts, background } = this.config
-    this.back = sheet(await load(background), target.width, target.height)
+    const { target, parts, background, url } = this.config
+    this.back = sheet(await load(url(background)), target.width, target.height)
     this.back.position.z = 1
     this.back.renderOrder = 0
     this.group.add(this.back)
@@ -39,7 +39,7 @@ export class Badge {
 
   async build(p, i) {
     const w = p.w + PAD * 2, h = p.h + PAD * 2
-    const [map, shadowMap] = await Promise.all([load(`parts/${p.img}.png`), load(`parts/${p.img}-shadow.png`)])
+    const [map, shadowMap] = await Promise.all([load(this.config.url(`${p.img}.png`)), load(this.config.url(`${p.img}-shadow.png`))])
     const root = new THREE.Group(), body = new THREE.Group()
     root.add(body)
     this.group.add(root)
@@ -52,7 +52,7 @@ export class Badge {
     this.group.add(part.shadow)
 
     this.cutout(body, map, w, h, 10 + i * 10)
-    if (p.move === 'talk') await this.addFace(part)
+    if (p.face) await this.addFace(part)
     body.children.forEach((c) => (c.userData.part = part))
     return part
   }
@@ -80,7 +80,7 @@ export class Badge {
   async addFace(part) {
     const { w, h, body, img } = part
     const [arm, eyes, blink, ...mouths] = await Promise.all(
-      ['arm', 'eyes', 'blink', 'mouth0', 'mouth1', 'mouth2'].map((n) => load(`parts/${img}-${n}.png`)))
+      ['arm', 'eyes', 'blink', 'mouth0', 'mouth1', 'mouth2'].map((n) => load(this.config.url(`${img}-${n}.png`))))
     const add = (map, z) => {
       const m = sheet(map, w, h)
       m.position.z = z
@@ -127,14 +127,14 @@ export class Badge {
       const live = Math.min(1, Math.max(0, up))
       const hit = p.hit ? Math.max(0, 1 - (now - p.hit) / 900) : 0
       const bump = p.hit ? Math.sin(Math.min(1, (now - p.hit) / 650) * Math.PI) : 0
-      let x = 0, y = 0, z = p.depth * up, rot = 0, size = 1
+      let x = 0, y = 0, z = p.depth * up, rot = 0, size = 1, tall = 1
 
       if (p.move === 'spin') {
         p.turn -= dt * live * (0.7 + hit * hit * 16)
         rot = p.turn
         z += bump * 40
       } else if (p.move === 'pulse') {
-        y = Math.sin(t * 2.1) * 6 * live + this.room * 185
+        y = Math.sin(t * 2.1) * 6 * live + (p.makeRoom ? this.room * 185 : 0)
         size = 1 + bump * 0.14
         rot = bump * Math.sin(t * 28) * 0.05
         z += bump * 60
@@ -142,13 +142,20 @@ export class Badge {
         const s = p.i * 1.7
         x = Math.cos(t * 1.7 + s) * 9 * live + p.cx * bump * 0.45
         y = Math.sin(t * 2.4 + s) * 15 * live + p.cy * bump * 0.45
-        rot = Math.sin(t * 1.9 + s) * 0.28 * live + bump * 3.1
+        rot = (Math.sin(t * 1.9 + s) * 0.28 * live + bump * 3.1) * Math.min(1, 130 / Math.max(p.w, p.h))
         z += bump * 120
       } else if (p.move === 'talk') {
         y = bump * 85 + Math.abs(Math.sin(t * 3)) * 7 * live
         size = 1 + bump * 0.06 + mouth * 0.018
         rot = Math.sin(t * 1.5) * 0.03 * live
         z += bump * 50
+        // a cutout without a separate mouth stretches and rocks with the voice
+        if (!p.face) {
+          tall = 1 + mouth * 0.09
+          rot += mouth * Math.sin(t * 13) * 0.05
+        }
+      }
+      if (p.face) {
         const closed = t % 2.7 < 0.13 && live > 0.5
         p.eyes.visible = !closed
         p.blink.visible = closed
@@ -157,9 +164,9 @@ export class Badge {
         p.arm.rotation.z = (Math.sin(t * 8.5) * 0.28 + 0.06) * live
       }
 
-      p.root.position.set(p.cx + x, p.cy + y, z + 2 + THICK * live)
+      p.root.position.set(p.cx + x, p.cy + y + (tall - 1) * p.h * 0.5, z + 2 + THICK * live)
       p.root.rotation.z = rot
-      p.root.scale.set(size, size, Math.max(0.05, live))
+      p.root.scale.set(size, size * tall, Math.max(0.05, live))
       p.root.visible = this.since !== null
 
       const high = z / 200
